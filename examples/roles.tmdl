@@ -1,0 +1,21 @@
+// Row Level Security roles
+// Test in Power BI Desktop: Modeling → View As → select a role
+
+// Simple RLS — filter by user's email mapped to SalesRegion
+role 'Sales Region RLS'
+  modelPermission: read
+
+  tablePermission Sales =
+      [SalesRegion] = USERPRINCIPALNAME()
+
+// Dynamic RLS — user's region list comes from a mapping table
+// Requires a UserRegions table: Email | Region
+role 'Manager View'
+  modelPermission: read
+
+  tablePermission Sales =
+      [SalesRegion] IN
+      CALCULATETABLE(
+        VALUES(UserRegions[Region]),
+        UserRegions[Email] = USERPRINCIPALNAME()
+      )

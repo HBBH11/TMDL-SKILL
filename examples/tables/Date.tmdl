@@ -1,0 +1,82 @@
+// Calculated Date table — no data source required
+// Generated via DAX CALENDAR() function
+
+table Date
+  lineageTag: 11223344-5566-7788-9900-aabbccddeeff
+
+  column Date
+    dataType: dateTime
+    lineageTag: aabb1122-ccdd-3344-eeff-556677889900
+    formatString: Short Date
+    summarizeBy: none
+    isKey: true
+    sourceColumn: Date
+
+  column Year
+    dataType: int64
+    lineageTag: bbcc2233-ddee-4455-ffaa-667788990011
+    formatString: 0
+    summarizeBy: none
+    sourceColumn: Year
+
+  column MonthNumber
+    dataType: int64
+    lineageTag: ccdd3344-eeff-5566-aabb-778899001122
+    formatString: 0
+    summarizeBy: none
+    sourceColumn: MonthNumber
+
+  column MonthName
+    dataType: string
+    lineageTag: ddee4455-ffaa-6677-bbcc-889900112233
+    summarizeBy: none
+    sourceColumn: MonthName
+    sortByColumn: MonthNumber
+
+  column Quarter
+    dataType: string
+    lineageTag: eeff5566-aabb-7788-ccdd-990011223344
+    summarizeBy: none
+    sourceColumn: Quarter
+
+  column QuarterNumber
+    dataType: int64
+    lineageTag: ffaa6677-bbcc-8899-ddee-001122334455
+    summarizeBy: none
+    sourceColumn: QuarterNumber
+
+  column WeekNumber
+    dataType: int64
+    lineageTag: aabb7788-ccdd-9900-eeff-112233445566
+    summarizeBy: none
+    sourceColumn: WeekNumber
+
+  column IsWeekend
+    dataType: boolean
+    lineageTag: bbcc8899-ddee-0011-ffaa-223344556677
+    summarizeBy: none
+    sourceColumn: IsWeekend
+
+  column FiscalYear
+    dataType: string
+    lineageTag: ccdd9900-eeff-1122-aabb-334455667788
+    summarizeBy: none
+    sourceColumn: FiscalYear
+    description: "Fiscal year starting July 1. Format: FY2025"
+
+  partition Date = calculated
+    mode: import
+    source =
+      ADDCOLUMNS(
+        CALENDAR(DATE(2018, 1, 1), DATE(2030, 12, 31)),
+        "Year",         YEAR([Date]),
+        "MonthNumber",  MONTH([Date]),
+        "MonthName",    FORMAT([Date], "MMMM"),
+        "Quarter",      "Q" & QUARTER([Date]),
+        "QuarterNumber", QUARTER([Date]),
+        "WeekNumber",   WEEKNUM([Date]),
+        "IsWeekend",    WEEKDAY([Date], 2) >= 6,
+        "FiscalYear",   "FY" & IF(MONTH([Date]) >= 7, YEAR([Date]) + 1, YEAR([Date]))
+      )
+
+  annotation PBI_ResultType = Table

@@ -1,0 +1,19 @@
+// All model relationships defined here
+// Format: fromColumn (many side) → toColumn (one side)
+// Default cardinality: manyToOne
+// Default crossFilteringBehavior: oneDirection
+
+relationship 'Sales_Customer'
+  fromColumn: Sales.CustomerKey
+  toColumn: Customer.CustomerKey
+
+relationship 'Sales_Date_Active'
+  fromColumn: Sales.OrderDate
+  toColumn: 'Date'[Date]
+
+// Example of an inactive relationship
+// Use USERELATIONSHIP() in DAX measures to activate
+// relationship 'Sales_Date_Ship'
+//   fromColumn: Sales.ShipDate
+//   toColumn: 'Date'[Date]
+//   state: inactive

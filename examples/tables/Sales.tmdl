@@ -1,0 +1,108 @@
+table Sales
+  lineageTag: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+
+  // --- Columns ---
+
+  column OrderID
+    dataType: int64
+    lineageTag: b2c3d4e5-f6a7-8901-bcde-f12345678901
+    summarizeBy: none
+    sourceColumn: OrderID
+    isKey: true
+
+  column OrderDate
+    dataType: dateTime
+    lineageTag: c3d4e5f6-a7b8-9012-cdef-123456789012
+    formatString: Short Date
+    summarizeBy: none
+    sourceColumn: OrderDate
+
+  column CustomerKey
+    dataType: int64
+    lineageTag: d4e5f6a7-b8c9-0123-defa-234567890123
+    summarizeBy: none
+    sourceColumn: CustomerKey
+
+  column ProductKey
+    dataType: int64
+    lineageTag: e5f6a7b8-c9d0-1234-efab-345678901234
+    summarizeBy: none
+    sourceColumn: ProductKey
+
+  column SalesAmount
+    dataType: decimal
+    lineageTag: f6a7b8c9-d0e1-2345-fabc-456789012345
+    formatString: \$#,0.00
+    summarizeBy: sum
+    sourceColumn: SalesAmount
+
+  column Quantity
+    dataType: int64
+    lineageTag: a7b8c9d0-e1f2-3456-abcd-567890123456
+    summarizeBy: sum
+    sourceColumn: Quantity
+
+  column SalesRegion
+    dataType: string
+    lineageTag: b8c9d0e1-f2a3-4567-bcde-678901234567
+    summarizeBy: none
+    sourceColumn: SalesRegion
+
+  // --- Measures ---
+
+  measure Revenue =
+      SUM(Sales[SalesAmount])
+    lineageTag: c9d0e1f2-a3b4-5678-cdef-789012345678
+    formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+    displayFolder: Financial Metrics
+
+  measure 'Revenue YTD' =
+      TOTALYTD([Revenue], 'Date'[Date])
+    lineageTag: d0e1f2a3-b4c5-6789-defa-890123456789
+    formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+    displayFolder: Financial Metrics\Time Intelligence
+
+  measure 'Revenue MTD' =
+      TOTALMTD([Revenue], 'Date'[Date])
+    lineageTag: e1f2a3b4-c5d6-7890-efab-901234567890
+    formatString: \$#,0.00;(\$#,0.00);\$#,0.00
+    displayFolder: Financial Metrics\Time Intelligence
+
+  measure 'Revenue vs PY' =
+      VAR CurrentYear = [Revenue]
+      VAR PriorYear =
+        CALCULATE(
+          [Revenue],
+          SAMEPERIODLASTYEAR('Date'[Date])
+        )
+      RETURN
+        DIVIDE(CurrentYear - PriorYear, PriorYear, BLANK())
+    lineageTag: f2a3b4c5-d6e7-8901-fabc-012345678901
+    formatString: +0.0%;-0.0%;0.0%
+    displayFolder: Financial Metrics\Time Intelligence
+    description: "Year-over-year revenue growth. Returns BLANK when prior year has no data."
+
+  measure 'Order Count' =
+      DISTINCTCOUNT(Sales[OrderID])
+    lineageTag: a3b4c5d6-e7f8-9012-abcd-123456789012
+    formatString: #,0
+    displayFolder: Volume Metrics
+
+  measure 'Avg Order Value' =
+      DIVIDE([Revenue], [Order Count], BLANK())
+    lineageTag: b4c5d6e7-f8a9-0123-bcde-234567890123
+    formatString: \$#,0.00
+    displayFolder: Financial Metrics
+
+  // --- Partition ---
+
+  partition Sales = m
+    mode: import
+    source =
+      let
+        Source = Sql.Database("your-server.database.windows.net", "YourDatabase"),
+        Schema = Source{[Schema = "dbo", Item = "Sales"]}[Data]
+      in
+        Schema
+
+  annotation PBI_ResultType = Table

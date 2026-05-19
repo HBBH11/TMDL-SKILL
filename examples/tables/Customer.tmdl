@@ -1,0 +1,72 @@
+table Customer
+  lineageTag: 99887766-5544-3322-1100-ffeeddccbbaa
+
+  column CustomerKey
+    dataType: int64
+    lineageTag: 88776655-4433-2211-00ff-eeddccbbaa99
+    summarizeBy: none
+    isKey: true
+    sourceColumn: CustomerKey
+
+  column CustomerName
+    dataType: string
+    lineageTag: 77665544-3322-1100-ffee-ddccbbaa9988
+    summarizeBy: none
+    sourceColumn: CustomerName
+
+  column Email
+    dataType: string
+    lineageTag: 66554433-2211-00ff-eedd-ccbbaa998877
+    summarizeBy: none
+    sourceColumn: Email
+
+  column Country
+    dataType: string
+    lineageTag: 55443322-1100-ffee-ddcc-bbaa99887766
+    summarizeBy: none
+    sourceColumn: Country
+
+  column Segment
+    dataType: string
+    lineageTag: 44332211-00ff-eedd-ccbb-aa9988776655
+    summarizeBy: none
+    sourceColumn: Segment
+
+  // Calculated column — full name fallback if CustomerName is blank
+  column 'Display Name' =
+      IF(
+        ISBLANK(Customer[CustomerName]),
+        "Unknown Customer",
+        Customer[CustomerName]
+      )
+    dataType: string
+    lineageTag: 33221100-ffee-ddcc-bbaa-998877665544
+    summarizeBy: none
+    isDataTypeInferred: false
+
+  measure 'Customer Count' =
+      DISTINCTCOUNT(Customer[CustomerKey])
+    lineageTag: 2211ffee-ddcc-bbaa-9988-776655443322
+    formatString: #,0
+    displayFolder: Volume Metrics
+
+  measure 'New Customers' =
+      CALCULATE(
+        [Customer Count],
+        DATESINPERIOD('Date'[Date], MAX('Date'[Date]), -30, DAY)
+      )
+    lineageTag: 11ffeedd-ccbb-aa99-8877-665544332211
+    formatString: #,0
+    displayFolder: Volume Metrics
+    description: "Customers with first purchase in the last 30 days."
+
+  partition Customer = m
+    mode: import
+    source =
+      let
+        Source = Sql.Database("your-server.database.windows.net", "YourDatabase"),
+        Schema = Source{[Schema = "dbo", Item = "Customer"]}[Data]
+      in
+        Schema
+
+  annotation PBI_ResultType = Table
